@@ -1,5 +1,5 @@
-include <libs/rcube.scad>;
-include <parameter.scad>;
+include <../libs/rcube.scad>;
+include <../parameter.scad>;
 
 pcbX=mnt_pcbA_X;
 pcbY=8;
