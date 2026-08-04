@@ -58,10 +58,32 @@ def _ms_from_velocity(vel):
     return ms
 
 
-def pulse_pin(pin_obj, ms):
+# Active note pulses are scheduled instead of sleeping in the MIDI callback.
+# Blocking for even a few milliseconds while a note is held can overflow or
+# starve the 31.25 kbaud MIDI stream, which makes following notes/CCs feel
+# like they are being read at a very low frame rate.
+_active_pulses = []
+
+
+def schedule_pulse(pin_obj, ms):
+    end_ms = time.ticks_add(time.ticks_ms(), ms)
     pin_obj.value(1)
-    time.sleep(ms / 1000.0)
-    pin_obj.value(0)
+    for i, (active_pin, _) in enumerate(_active_pulses):
+        if active_pin is pin_obj:
+            _active_pulses[i] = (pin_obj, end_ms)
+            return
+    _active_pulses.append((pin_obj, end_ms))
+
+
+def service_pulses():
+    now = time.ticks_ms()
+    i = len(_active_pulses) - 1
+    while i >= 0:
+        pin_obj, end_ms = _active_pulses[i]
+        if time.ticks_diff(now, end_ms) >= 0:
+            pin_obj.value(0)
+            _active_pulses.pop(i)
+        i -= 1
 
 
 def set_servo_angle_from_cc(val):
@@ -84,9 +106,9 @@ def apply_note_on(note, vel):
     if vel <= 0:
         return
     if note == NOTE_KICK1:
-        pulse_pin(kick1, _ms_from_velocity(vel))
+        schedule_pulse(kick1, _ms_from_velocity(vel))
     elif note == NOTE_KICK2:
-        pulse_pin(kick2, _ms_from_velocity(vel))
+        schedule_pulse(kick2, _ms_from_velocity(vel))
 
 
 def apply_cc(ctrl, val):
@@ -156,6 +178,22 @@ def poll_midi_uart():
             return
         byte = b[0]
         if byte & 0x80:
+            # MIDI realtime messages (clock, start/stop, active sensing, etc.)
+            # may be interleaved anywhere in the stream and must not cancel
+            # running status. Treating MIDI clock (0xF8) as a new unsupported
+            # status byte makes following running-status note/CC data get
+            # dropped until the next explicit channel status arrives. A busy CC
+            # lane can hide that by frequently sending fresh status bytes, which
+            # is why notes may feel tighter while CC1 is moving.
+            if byte >= 0xF8:
+                continue
+            # Other system messages are not handled here; cancel any partial
+            # channel message so their data bytes are ignored safely.
+            if byte >= 0xF0:
+                _running_status = 0
+                _data_bytes_needed = 0
+                _msg_buf = []
+                continue
             _start_status(byte)
         else:
             if _running_status == 0:
@@ -171,4 +209,5 @@ def poll_midi_uart():
 print('Ready: UART-MIDI active (Channel = {} )'.format('OMNI' if MIDI_CHANNEL == 0 else MIDI_CHANNEL))
 while True:
     poll_midi_uart()
-    time.sleep(0.001)
+    service_pulses()
+    time.sleep_us(100)
