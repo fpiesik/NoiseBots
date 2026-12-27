@@ -1,16 +1,31 @@
 # NoiseBots v2 – vom KickUp zum Bass-Roboter
 
-Planentwurf · 26. Dezember 2026
+Planentwurf · 27. Dezember 2026
+
+## Aktueller Stand – Aktorbus und KickUp
+
+- [KickUp A5](hardware/KickUp-A5/README.md) ist der aktuelle Entwurf mit zwei gewinkelten Nano-Fit-Steckern auf 30 × 36 mm. [Einbauansicht](hardware/KickUp-A5/Einbau.png) · [KiCad-Projekt](hardware/KickUp-A5/KickUp-A5.kicad_pro)
+- [KickUp A4](hardware/KickUp-A4/README.md) ist die Vergleichsvariante mit angelöteten Buskabeln, 3,3 V und direkter Ansteuerung des AO3400A. [Schaltplan als PDF](hardware/KickUp-A4/KickUp-A4.pdf) · [Platine](hardware/KickUp-A4/KickUp-A4.kicad_pcb)
+- [KickUp A3](hardware/KickUp-A3/README.md) bleibt als Vergleich mit 5-V-Treiber erhalten. [Schaltplan als PDF](hardware/KickUp-A3/KickUp-A3.pdf) und ungeroutete Platine ohne externe Zeitgeber.
+
+- [KickUp A2 mit CH32V203F6P6](hardware/KickUp-A2/WCH/README.md) mit [KiCad-Projekt](hardware/KickUp-A2/WCH/KickUp-A2-WCH.kicad_pro), [Schaltplan als PDF](hardware/KickUp-A2/WCH/KickUp-A2-WCH.pdf), Stiftleiste auf der Unterseite, abnehmbarem [Halterahmen](hardware/KickUp-A2/frame.stl) und lokalem 100-µF-Kondensator.
+- [KickUp A1](hardware/KickUp-A1/README.md) mit 26 × 24 mm großer [Passprobe](hardware/KickUp-A1/Passprobe.pdf), [OpenSCAD-Modell](hardware/KickUp-A1/KickUp-A1.scad), [KiCad-Kontur](hardware/KickUp-A1/KickUp-A1.kicad_pcb) und Simulation eines optionalen Puffers.
+- [Aktorbus](Aktorbus.md) mit Kabelbelegung, Geräteerkennung, Gruppenanschlag und [C++-Test](firmware/aktorbus/test.cpp).
+- [KickUp A0](hardware/KickUp/README.md) mit [KiCad-Schaltplan](hardware/KickUp/KickUp.kicad_sch), [PDF](hardware/KickUp/KickUp.pdf), Stückliste und ngspice-Vergleich.
+- Der Laborentwurf dient Einzelimpulsen. Nächster Schritt ist der Vergleich mit der gewickelten Spule. Der Gruppenbefehl für 16 Teilnehmer ist im Rechnertest geprüft. Die Stromversorgung für wiederholte Gruppenanschläge bleibt offen.
 
 Alle neuen Entwürfe, Programme und Tests entstehen in diesem Ordner. Das bisherige Repository dient als Referenz. Wir beginnen mit einer Steuereinheit und einem KickUp.
 
 ## Festlegungen aus dem Gespräch
 
+- **Variante B ist gewählt.** Die Steuereinheit erhält zwei ESP32-S3 und einen W5500 für Ethernet. Der nächste Schritt ist der [USB-Versuch mit zwei Entwicklungsboards](Steuereinheit.md#usb-versuch-mit-zwei-entwicklungsboards).
 - Die Steuereinheit erhält eine **RJ45-Buchse für Ethernet**. Web-Editor, Netzwerk-MIDI und **Open Sound Control (OSC)** sollen über Ethernet und WLAN nutzbar sein.
+- **[Firmware-Updates über CAN](Firmware-Updates.md) gehören zur Architektur aller programmierbaren Aktoren.** Über den Web-Editor lassen sich eingebaute Aktoren aktualisieren und nach einem abgebrochenen Update wiederherstellen. Der Bootloader wird bei der Erstprogrammierung eingerichtet.
+- **Der KickUp verwendet den CH32V203F6P6 im TSSOP-20.** Die Zentrale bleibt bei zwei ESP32-S3. Für PortaPitch ist die Controllerwahl noch offen.
 - Als erstes Muster dient der **KickUp des DrumBot**. Er läuft bisher bei ca. 20 V. Die selbst gewickelte Spule aus 0,2 mm Kupferlackdraht hat etwa 3–4 Ω. Die bisherigen 1–12 ms Einschaltzeit sind musikalisch zufriedenstellend.
 - Das erste Instrument ist ein **Bass-Roboter**. Wir bauen zunächst eine Saiteneinheit aus KickUp und PortaPitch. Weitere Saiten sollen sich an derselben Zentrale ergänzen lassen.
 - PortaPitch verwendet weiterhin einen **NEMA-17-Schrittmotor mit SilentStepStick**. Die Konfiguration über UART gehört zum Entwurf. Die vorhandene Mechanik ist die Grundlage. Als Alternative zur Zahnstange prüfen wir einen Zahnriemen.
-- Entwicklungsziel sind **16 oder mehr gleichzeitig anschlagende KickUps**. Wir prüfen dafür einen lokalen Energiespeicher in jedem KickUp.
+- Entwicklungsziel sind **16 oder mehr gleichzeitig anschlagende KickUps**. Bei A5 werden die Buskabel direkt am KickUp gesteckt. Große Energiespeicher sollen sich bei Bedarf als separate Module einschleifen lassen.
 - Die mögliche Gerätezahl leiten wir aus der verfügbaren USB-C-PD-Leistung, dem Strompfad durch die Kette und der bidirektionalen Datenübertragung über zwei Adern ab. Der Aufwand pro Aktor soll gering bleiben.
 
 ## Erste Bass-Saite
@@ -131,9 +146,10 @@ Die Saitennummer verweist auf die im Editor hinterlegten Geräte-IDs. Für Saite
 - Eine Tonhöhenänderung allein löst keinen Schlag aus. Ein einzelner KickUp kann schon vor dem Einbau von PortaPitch über die zugewiesene Saite gespielt werden.
 - Ungültige Typen, Werte außerhalb der Grenzen und Befehle für fehlende Aktoren verwerfen. Ein Wechsel der Quelle zwischen MIDI und OSC darf keine laufenden Impulse verlängern.
 
-## Architekturvorschlag zur Diskussion
+## Architektur der Steuereinheit
 
-- **Verkabelung.** Von Gerät zu Gerät führt jeweils ein Kabel. Die Versorgung wird durchgeschleift und jeder Aktor greift sie parallel ab. Für die bidirektionalen Daten prüfen wir zunächst einen gemeinsamen CAN-Bus. Dabei muss der KickUp keine Nachrichten für nachfolgende Geräte weiterleiten. Stecker, Abschluss an den Busenden und Datenrate sind offen.
+- **Aufgabenteilung.** Der erste ESP32-S3 übernimmt Editor, Netzwerk, Funk und die USB-Verbindung zum Rechner. Der zweite verarbeitet die Zuordnungen, USB-Keyboard, TRS-MIDI und den Aktorbus. Der [Architekturvergleich](Steuereinheit.md) dokumentiert die Entscheidung. Vor dem Platinenentwurf prüfen wir beide USB-Rollen gleichzeitig und messen die Latenz unter Last.
+- **Verkabelung.** Von Gerät zu Gerät führt jeweils ein Kabel. Die Versorgung wird durchgeschleift und jeder Aktor greift sie parallel ab. Für A0 prüfen wir klassisches CAN mit 1 Mbit/s, Abschluss an der Zentrale und einem Endstecker am letzten Aktor. Der KickUp muss keine Nachrichten für nachfolgende Geräte weiterleiten.
 - **Identität.** Die Steuereinheit speichert Zuordnungen unter der dauerhaften Geräte-ID. Die Reihenfolge am Kabel darf sich ändern. Der Aktor meldet Typ, unterstützte Parameter und Status. Im Editor bleiben getrennte Geräte mit ihren Einstellungen sichtbar.
 - **Anschlag.** Die Steuereinheit übersetzt MIDI und OSC in denselben Schlagbefehl. Der KickUp begrenzt lokal Impulsdauer, Mindestpause und Einschaltdauer über mehrere Schläge. Als erste Regel schlagen wir vor, neue Anschläge während Impuls und Mindestpause zu verwerfen. Ein Neustart darf keinen Schlag auslösen.
 
@@ -143,17 +159,20 @@ Die Saitennummer verweist auf die im Editor hinterlegten Geräte-IDs. Für Saite
 | --- | --- | --- |
 | 1. Muster und Einsatz | KickUp-Variante, Spulendaten, gewünschte Schlagfolge, Kettenlänge und Gleichzeitigkeit festhalten. | Wir kennen die angestrebte Spielweise und haben eine Liste der fehlenden Messwerte. |
 | 2. Schnittstellen | Strombedarf und Spannungsabfall abschätzen. Quellenumschaltung, Bus, Kabel und Steckverbinder auswählen. Mikrocontroller auf gleichzeitigen USB-Host- und Device-Betrieb, Ethernet, Funk und Aktorbus prüfen. | Ein Blockschaltbild zeigt alle Strom- und Datenwege. Für jede Einspeisung ist geklärt, welche Lasten sie versorgen soll. |
+| 2a. Bootloader | Speicher für Bootloader, Geräte-ID, Konfiguration und Anwendung vor der Platinenfreigabe nachweisen. Start mit gesperrten Ausgängen vorsehen. | Speicherbedarf ist am Zielchip geprüft. Der Bootloader meldet sich auch ohne Anwendung am CAN-Bus. |
 | 3. Kommunikation | Mit Entwicklungsboards Geräteerkennung, Schlagbefehl und Rückmeldung testen. Zunächst einen Testausgang beobachten. | Eine MIDI-Note erzeugt einen einzelnen begrenzten Impuls. Wiederholungen, Verbindungsabbruch und Neustart sind getestet. |
 | 4. KickUp und Zentrale | In KiCad zunächst die Versorgung und den KickUp-Treiber ausarbeiten. Spulenstrom, Erwärmung und Wiederholrate am Muster messen. Schaltpläne und Layouts beider Geräte mit den OpenSCAD-Modellen abstimmen. | Für den KickUp sind Betriebsgrenzen dokumentiert. Elektrische Regeln, Leiterplatten, Montage, Steckerzugang und Bewegungsraum sind geprüft. |
 | 5. Editor, MIDI und OSC | Geräteansicht, Zuordnungen, Parameter und Speicherung umsetzen. Editor über USB, Ethernet und WLAN prüfen. MIDI über TRS, Bluetooth, USB und Netzwerk sowie OSC über Ethernet und WLAN testen. | Der erste spielbare Aufbau funktioniert. Die lokalen Betriebsgrenzen gelten für alle Eingänge. |
+| 5a. [Aktor-Updates](Firmware-Updates.md) | KickUp im Editor auswählen, aktualisieren und nach Stromausfall über CAN wiederherstellen. | Version, Geräte-ID und Zuordnung stimmen. Während der Wartung und beim Neustart entsteht kein Schlag. |
 | 6. Bass-Saite | PortaPitch mit lokaler Referenzfahrt und Bewegungssteuerung ergänzen. Beide Geräte im Editor einer Saite zuordnen. | Die Anschlaglatenz bleibt bei stehendem und fahrendem Schlitten vergleichbar. Gleichzeitig fahren und nachladen verursacht keine Aussetzer. |
 | 7. Erweiterung | Eine zweite Saite ergänzen und die Kabelreihenfolge tauschen. Separat Gruppen bis 16 KickUps und darüber hinaus prüfen. | Zuordnungen bleiben stabil. Wir dokumentieren je Versorgung und Kabellänge, welche Gruppenstärke und Schlagfolge mit reproduzierbarer Anschlagstärke möglich sind. |
 
 ## Nächste Entscheidungen
 
-1. Wie viel Strom soll die DC-Buchse liefern können und wie wählen wir zwischen mehreren angeschlossenen Netzteilen? Welche Bausteine unterstützen den gleichzeitigen Betrieb als USB-Device und USB-Host?
-2. Welche Schlagfolge muss eine Saite schaffen? Wie oft sollen später alle 16 KickUps gemeinsam anschlagen und wie lang ist die Kette ungefähr?
-3. Sobald der Prototyp verfügbar ist, Motor, Treiberrevision, Mikroschritte und Stromeinstellung für den Vergleich mit dem neuen Entwurf erfassen.
+1. Wie viel Energie braucht ein kräftiger Anschlag auf der ersten Bass-Saite? Wie hoch dürfen Platine und Kabel über dem Halter aufbauen und wo lässt sich bei Bedarf der Puffer befestigen?
+2. Wie viel Strom soll die DC-Buchse liefern können und wie wählen wir zwischen mehreren angeschlossenen Netzteilen?
+3. Welche Schlagfolge muss eine Saite schaffen? Wie oft sollen später alle 16 KickUps gemeinsam anschlagen und wie lang ist die Kette ungefähr?
+4. Sobald der Prototyp verfügbar ist, Motor, Treiberrevision, Mikroschritte und Stromeinstellung für den Vergleich mit dem neuen Entwurf erfassen.
 
 ## Hinweise aus dem bisherigen Projekt
 

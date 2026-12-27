@@ -1,0 +1,38 @@
+KickUp A2 - single hit at t=1 ms, precharged, hypothetical 3 A available
+* Compare one output with no external reservoir, 10 mF and 22 mF.
+* Last case shows why two kickups on ONE reservoir need a different design.
+.param bus=20 imax=3 ton=12m rcoil=3.5 lcoil=1m
+Vgate gate 0 PULSE(0 5 1m 1u 1u {ton} 1)
+.model sw SW(Ron=0.035 Roff=100Meg Vt=2.5 Vh=0.1)
+.model dclamp D(IS=10u N=1.1 RS=0.015)
+.subckt segment load gate params: cap=1p n=1
+* Ideal current-limited, reverse-blocked feed. No USB-PD controller model.
+Bfeed 0 store I=min(imax,max(0,(bus-v(store))/0.05))
+Resr store internal 0.04
+Cextra internal 0 {cap} IC={bus}
+* Common output lead and plug loop, then n identical synchronous loads.
+Rlead store load 0.05
+Clocal load 0 {100u*n} IC={bus}
+Rcoil load w {rcoil/n}
+Lcoil w drain {lcoil/n}
+Dfree drain load dclamp area={n}
+S1 drain 0 gate 0 sw
+* For the second coil, emulate half the MOSFET resistance when n=2.
+S2 drain 0 gate2 0 sw
+E2 gate2 0 gate 0 {n-1}
+.ends
+Xdirect direct gate segment
+Xten ten gate segment cap=10m
+Xlarge large gate segment cap=22m
+Xpair pair gate segment cap=22m n=2
+.tran 5u 30m uic
+.meas tran ustart FIND v(large) AT=0.99m
+.meas tran u_direct MIN v(direct) FROM=1m TO=14m
+.meas tran u_10m MIN v(ten) FROM=1m TO=14m
+.meas tran u_22m MIN v(large) FROM=1m TO=14m
+.meas tran u_pair MIN v(pair) FROM=1m TO=14m
+.meas tran i_direct MAX par('(v(xdirect.store)-v(direct))/0.05') FROM=1m TO=14m
+.meas tran i_10m MAX par('(v(xten.store)-v(ten))/0.05') FROM=1m TO=14m
+.meas tran i_22m MAX par('(v(xlarge.store)-v(large))/0.05') FROM=1m TO=14m
+.meas tran i_pair MAX par('(v(xpair.store)-v(pair))/0.05') FROM=1m TO=14m
+.end

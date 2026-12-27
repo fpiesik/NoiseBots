@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KickUp A4 · Kostenrechner</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:970px;background:#f4f6f5;color:#183636;font:16px/1.5 system-ui}header{border-top:6px solid #08786d;padding:18px 0}h1,h2,p{margin:0 0 12px}h1{font-size:30px}h2{font-size:20px}section{background:white;border:1px solid #d6e0df;border-radius:10px;padding:20px;margin-bottom:16px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #e3ebe9;padding:7px 5px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#365654}tr.sum{font-weight:bold;background:#e6f4f0}tr.price{background:#134a48;color:white;font-size:17px}a{color:#006c61}small,footer{font-size:14px;color:#516564}input{width:85px;background:#f2f8fc;color:#155082;padding:5px;border:1px solid #bed3da;border-radius:4px;text-align:right;font-size:14px}button{padding:9px 14px;border:1px solid #08786d;background:white;border-radius:6px;color:#06584e;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}label{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:8px}aside{background:#ffefd4;border-left:4px solid #b06005;padding:12px;margin-bottom:16px}caption{text-align:left;padding-bottom:8px} @media print{body{padding:0}section{break-inside:avoid}button{display:none}input{border:none;width:70px}tr.price{color:black}section{overflow:visible}}
+</style>
+<header><small>NOISEBOTS V2　/　KICKUP A4　·　27.12.2026</small><h1>Was kostet eine KickUp-Platine?</h1>
+<p>30 × 26 mm · 2 Lagen · 27 SMD-Bauteile oben · 86 SMD-Lötstellen</p>
+<button onclick="document.querySelectorAll('input').forEach(i=>i.value=i.defaultValue);calculate()">Ausgangswerte laden</button> <button onclick="window.print()">Drucken oder PDF sichern</button></header>
+<section><h2>Budget in Euro</h2><table id="result"></table>
+<small>„Hand“ umfasst fünf Rohplatinen und einen Teilesatz. Bei „SMT“ werden 2 von 5, 10 von 10 oder 50 von 50 Platinen bestückt. Die Kosten der überzähligen Rohplatinen sind eingerechnet. Die letzte Zeile teilt durch die Anzahl bestückter Platinen.</small></section>
+<section><h2>Vergleich für CAN und Drossel</h2>
+<p>Die hervorgehobene Zeile entspricht der Kalkulation oben. Die weiteren Zeilen zeigen, wie sich ein anderer Einkauf oder Bauteilwechsel auswirkt. Die Platinen- und Bestückungskosten bleiben gleich.</p>
+<table id="variants"></table>
+<p><small>„Material“ und „fertig“ gelten je Stück. „Fertig“ berücksichtigt auch die eingetragenen Zusatzkosten und Steuern. Die Varianten sind Preisvergleiche und ändern die KiCad-Dateien nicht.</small></p>
+<details><summary>Vergleichspreise je Stück bearbeiten</summary>
+<table id="alt"><thead><tr><th>Bauteil und Quelle</th><th>10</th><th>50</th></tr></thead><tbody></tbody></table>
+<small>Für TI ist bei 50 Stück vorsichtig der Zehnerpreis angesetzt. Bei Sunlord dient der angezeigte Einzelpreis als Ansatz für zehn Stück. Die Coilcraft-Drossel benötigt ein anderes Lötbild. <a href="Kosten.md">Technische Prüfung und Annahmen</a></small></details></section>
+<aside>Für A4 sind TI SN65HVD230DR und Sunlord MWSA0503S-4R7MT ausgewählt. D1 ist jetzt die STPS5L60U im SMB-Gehäuse. F1, C8/C9 und Transientenschutz sind noch offen.</aside>
+<section><h2>Auftragskosten und Annahmen</h2>
+<p>Alle blauen Felder sind editierbar. Änderungen gelten für diese Sitzung. Versand und Steuer stehen zunächst auf null. Bei Bedarf werden sie auf den gesamten Auftrag gerechnet.</p>
+<div id="settings" class="grid"></div>
+<small>JLCPCB Economic, ein Design. Die SMT-Gebühr wird je Lötstelle berechnet. Die Zahl der Extended-Typen ist geschätzt. Den Betrag für Versand und weitere Kosten je Auftrag kannst du z. B. um Materialaufschläge, Röntgenprüfung oder Vorrichtungen erhöhen. Der Kurs ist eine Rechenannahme.</small></section>
+<section><h2>Material pro Platine</h2><p>Preise je Bauteil in der angegebenen Währung. Die erste Preisstufe gilt auch für zwei Exemplare. Verlinkte Hersteller und Händler liefern Richtwerte. Die tatsächlichen Preise und die Verfügbarkeit beim Bestücker können abweichen.</p>
+<table id="parts"><thead><tr><th>Position</th><th>Anzahl</th><th>Einheit</th><th>1–2</th><th>10</th><th>50</th></tr></thead><tbody></tbody></table>
+<small>Für L1 sind Preise aus der JLCPCB-Teilebibliothek angesetzt. Die dort angegebene Bestückungsart und den Bestand vor Bestellung prüfen. Bei U3 ist der frühere LCSC-Preis für zehn Stück angesetzt. Der Einzelpreis für D2, die anderen U3-Preise und alle mit * gekennzeichneten Zeilen sind Schätzungen. Bei U4 und Q1 ist der Zehnerpreis auch für 50 hinterlegt. F1 und die Lastkapazitäten C8/C9 sind noch offen.</small></section>
+<section><h2>Leistungsumfang und Quellen</h2>
+<p>Der Vergleich verwendet denselben Materialansatz für Hand- und Maschinenbestückung. Für einen direkten Vergleich bei gleicher Stückzahl zeigt die Zeile „Davon SMT“ den reinen Bestückungsanteil einschließlich Einrichtung. C1, J3 und die Kabelanschlüsse werden von Hand gelötet. J1/J2 und TP1–TP6 sind Löt- bzw. Prüfpads.</p>
+<p>Enthalten sind die Leiterplatte und 29 Bauteile. Eigene Arbeitszeit, Werkzeuge, Programmierung, Prüfkosten, Gehäuse, Spule, Mechanik, Stecker und Buskabel sind ausgenommen. Einkaufsreste und Mindestmengen einzelner Bauteile sind nicht pauschal eingerechnet. Die Rohplatinenpreise sind Budgets ab dem beworbenen Einstiegspreis. Diese Kalkulation ist kein Angebot.</p>
+<a href="https://jlcpcb.com/help/article/pcb-assembly-price">Bestückungspreise</a> · <a href="https://jlcpcb.com/capabilities/pcb-assembly-capabilities">Losgrößen</a> · <a href="https://jlcpcb.com/resources/pcb-prototyping">Platinenpreise</a> · <a href="Stueckliste.csv">KiCad-Stückliste</a></section>
+<script>
+const dk='https://www.digikey.de/de/products/detail/';
+const parts=[
+['U1 · AP63203WU-7',1,'EUR',.76,.545,.4572,dk+'diodes-incorporated/AP63203WU-7/9858430'],
+['U3 · CH32V203F6P6',1,'USD',.65,.5212,.48,'https://www.lcsc.com/product-detail/C3040880.html'],
+['U4 · SN65HVD230DR',1,'USD',.6403,.5303,.5303,'https://www.lcsc.com/product-detail/CAN-ICs_Texas-Instruments-Texas-Instruments-SN65HVD230DR_C12084.html'],
+['L1 · MWSA0503S-4R7MT',1,'USD',.1673,.1673,.1381,'https://jlcpcb.com/partdetail/Sunlord-MWSA0503S4R7MT/C408410'],
+['Q1 · AO3400A',1,'EUR',.45,.276,.276,dk+'alpha-omega-semiconductor-inc/AO3400A/1855942'],
+['D1 · STPS5L60U (SMB)',1,'EUR',.88,.544,.4054,dk+'stmicroelectronics/STPS5L60U/5848380'],
+['D2 · PESD2CAN,215',1,'EUR',.54,.328,.2382,dk+'nexperia-usa-inc/PESD2CAN-215/1589994'],
+['Y1 · 8 MHz *',1,'EUR',.45,.22,.15],
+['F1 · Sicherung *',1,'EUR',.45,.28,.20],
+['C1 · 100 µF / 35 V *',1,'EUR',.4,.25,.18],
+['C2 · 10 µF / 50 V *',1,'EUR',.4,.23,.16],
+['C4, C5 · 22 µF *',2,'EUR',.2,.09,.06],
+['C10 · 10 µF *',1,'EUR',.12,.05,.03],
+['C3, C8, C9, C11, C12, C15, C17, C22 *',8,'EUR',.04,.012,.006],
+['R1, R4, R12–R15 *',6,'EUR',.03,.008,.004],
+['J3 · Stiftleiste *',1,'EUR',.15,.08,.05]];
+const settings=[['usd','EUR pro USD',.9],['fee','Einrichtung USD',8.18],['stencil','Schablone USD',1.53],['ext','Extended-Typen',9],['feed','USD je Typ',3.07],['joint','USD je Lötstelle',.0016],['pcb5','5 Rohplatinen USD',2],['pcb10','10 Rohplatinen USD',5],['pcb50','50 Rohplatinen USD',15],['extra','Versand u. a. EUR',0],['tax','Steuer in %',0]];
+const el=id=>document.getElementById(id),inp=(id,v,title)=>'<input aria-label="'+title+'" type="number" step="any" min="0" id="'+id+'" value="'+v+'">',v=id=>Math.max(0,+el(id).value||0),eur=x=>(Math.round(x*100+1e-8)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+el('settings').innerHTML=settings.map(([id,t,d])=>'<label>'+t+inp(id,d,t)+'</label>').join('');
+el('parts').tBodies[0].innerHTML=parts.map(([t,n,c,a,b,d,url],i)=>'<tr><td>'+(url?'<a href="'+url+'">'+t+'</a>':t)+'</td><td>'+n+'</td><td>'+c+'</td>'+[a,b,d].map((x,j)=>'<td>'+inp('p'+i+'_'+j,x,t+' / '+[1,10,50][j])+'</td>').join('')+'</tr>').join('');
+const alt=[
+ ['TI · DigiKey (EUR)',1.988,1.988,dk+'texas-instruments/SN65HVD230DR/404367'],
+ ['SIT65HVD230DR · LCSC (USD)',.3842,.3304,'https://www.lcsc.com/product-detail/C496619.html'],
+ ['Coilcraft · JLCPCB (USD)',2.0505,1.8101,'https://jlcpcb.com/partdetail/Coilcraft-XAL5050472MEC/C42391813']];
+el('alt').tBodies[0].innerHTML=alt.map(([name,a,b,url],i)=>'<tr><td><a href="'+url+'">'+name+'</a></td>'+[a,b].map((x,j)=>'<td>'+inp('alt'+i+j,x,name+' / '+[10,50][j])+'</td>').join('')+'</tr>').join('');
+function compare(data,rate){
+ const variants=['A4 · ursprünglicher Einkauf','TI bei LCSC + Coilcraft','TI bei LCSC + Sunlord','SIT bei LCSC + Sunlord'];
+ const rows=variants.map((name,i)=>[10,50].flatMap((n,j)=>{
+   const base=data[j+2], deltaU=i===0?v('alt0'+j)-rate*v('p2_'+(j+1)):i===3?rate*(v('alt1'+j)-v('p2_'+(j+1))):0;
+   const deltaL=i>=2?0:rate*(v('alt2'+j)-v('p3_'+(j+1)));
+   const delta=deltaU+deltaL;
+   return [base[0]+delta,base[10]+delta*(1+v('tax')/100)]
+ }));
+ el('variants').innerHTML='<tr><th>Variante</th><th>10 · Material</th><th>10 · fertig</th><th>50 · Material</th><th>50 · fertig</th></tr>'+rows.map((row,i)=>'<tr class="'+(i===2?'sum':'')+'"><td>'+variants[i]+'</td>'+row.map(x=>'<td>'+eur(x)+'</td>').join('')+'</tr>').join('');
+ return rows;
+}
+function calculate(){
+const rate=v('usd'),fixed=(v('fee')+v('stencil')+v('feed')*v('ext'))*rate;
+const data=[1,2,10,50].map((n,j)=>{
+ const unit=parts.reduce((s,p,i)=>s+p[1]*v('p'+i+'_'+Math.max(0,j-1))*(p[2]=='USD'?rate:1),0);
+ const pcb=rate*v('pcb'+Math.max(5,n)),smt=j?fixed+n*86*v('joint')*rate:0;
+ const sub=n*unit+pcb+smt,extra=v('extra'),tax=(sub+extra)*v('tax')/100,total=sub+extra+tax;
+ return [unit,n*unit,pcb,j?fixed:0,j?n*86*v('joint')*rate:0,sub,smt,extra,tax,total,total/n]});
+el('result').innerHTML='<tr><th>Position</th><th>1 · Hand</th><th>2 · SMT</th><th>10 · SMT</th><th>50 · SMT</th></tr>'+['Material je Stück','Material gesamt','Rohplatinen','Einrichtung inkl. Zuführungen','Lötstellen','Fertigung gesamt','Davon SMT','Versand und weitere Kosten','Steuer','Auftrag gesamt','Je bestückter Platine'].map((t,i)=>'<tr class="'+(i===10?'price':i===9||i===5?'sum':'')+'"><td>'+t+'</td>'+data.map(x=>'<td>'+eur(x[i])+'</td>').join('')+'</tr>').join('');
+compare(data,rate);return data}
+document.addEventListener('input',calculate);calculate()
+</script></html>

@@ -1,0 +1,25 @@
+KickUp A0 - pulse from local capacitor, steady state before first hit
+* Parameter values for simulation only. SI units. No mechanics or heating.
+.param supply=20 charge=100 cbuf=10m esr=0.04 rcoil=3.5 lcoil=1m ton=12m
+Vsrc bus 0 {supply}
+R12 bus pre {charge}
+D1 pre store schottky
+R13 store 0 2200
+Radc store 0 110k
+Resr store internal {esr}
+Vsense buf internal 0
+C9 buf 0 {cbuf}
+Rcoil store winding {rcoil}
+Lcoil winding drain {lcoil}
+D2 drain store schottky
+Sfet drain 0 gate 0 switch
+Vgate gate 0 PULSE(0 5 1m 1u 1u {ton} 1)
+.model schottky D(IS=10u N=1.1 RS=0.015)
+.model switch SW(Ron=0.035 Roff=100Meg Vt=2.5 Vh=0.1)
+.tran 10u 127m
+.meas tran vstart FIND v(store) AT=0.99m
+.meas tran vmin MIN v(store) FROM=1m TO=15m
+.meas tran vnext FIND v(store) AT=125.99m
+.meas tran imax MAX i(Lcoil) FROM=1m TO=15m
+.meas tran ecap INTEG par('v(internal)*i(Vsense)') FROM=1m TO=15m
+.end

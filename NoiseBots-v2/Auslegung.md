@@ -155,17 +155,18 @@ E_pro_Schlag = 72 W / (16 × 8/s) = 0,5625 J
 
 Diese Rechnung setzt voraus, dass die Ladeelektronik die verfügbare Leistung im zeitlichen Mittel nutzen kann. Bei mehr angeschlossenen Geräten ist der zusätzliche Ruhestrom abzuziehen. Bei gemischten Aktoren zählt auch die laufende Last etwa von Motoren. Für jedes Kabelstück prüfen wir den Strom aller dahinterliegenden Module und den Spannungsabfall über beide Leiter und die Steckkontakte. Die zulässige Last des schwächsten Glieds begrenzt die nutzbare Leistung.
 
-## 2. Lokaler Energiespeicher
+## 2. Optionaler Energiespeicher am KickUp
 
-Vorschlag für den ersten Versuchsaufbau
+Der [Laborentwurf A0](hardware/KickUp/README.md) verwendet zunächst einen Widerstand und eine Rückstromsperre. Die ngspice-Ergebnisse zeigen die Grenzen dieser einfachen Ladung. Die unten beschriebene aktive Zuteilung des Ladestroms bleibt das Ziel für den Ausbau.
+
+Bei [A1](hardware/KickUp-A1/README.md) bleibt die große Kapazität außerhalb der Platine. Ein separat einschleifbares Modul versorgt bei Bedarf den letzten KickUp der ersten Saite. Der Motor bezieht seine Leistung davor aus der Kette.
 
 ```text
-Kettenversorgung ──┬─────────────────────────── zum nächsten Aktor
-                   ├── Logikversorgung → Mikrocontroller und CAN
-                   └── strombegrenzte Ladestufe → Speicher → Treiber → Spule
+Kettenversorgung ──┬── PortaPitch
+                   └── optionales Puffermodul ── KickUp mit Logik und Spulentreiber
 ```
 
-Beim Einschalten und nach einem gemeinsamen Schlag laden viele Speicher gleichzeitig. Daher soll jeder Aktor seinen Ladestrom begrenzen und Rückspeisung aus dem Speicher in die Kette verhindern. Die Zentrale teilt das verfügbare Ladebudget zu. Der KickUp meldet, wann er spielbereit ist. Die Strombegrenzung muss auch vor der Anmeldung wirken. [Analog Devices zum Einschaltstrom beim Laden von Kondensatoren](https://www.analog.com/en/resources/analog-dialogue/articles/preventing-start-up-issues-due-to-output-inrush-in-switching-converters.html)
+Beim Einschalten und nach einem gemeinsamen Schlag laden viele Speicher gleichzeitig. Daher soll jedes Puffermodul seinen Eingangsstrom begrenzen und Rückspeisung in die Kette verhindern. Die Zentrale muss die Summe der Ladebudgets berücksichtigen. Der KickUp meldet, wann er spielbereit ist. Die Strombegrenzung muss auch vor der Anmeldung wirken. [Analog Devices zum Einschaltstrom beim Laden von Kondensatoren](https://www.analog.com/en/resources/analog-dialogue/articles/preventing-start-up-issues-due-to-output-inrush-in-switching-converters.html)
 
 **Beispiel für den Bauraum.** Wir nehmen 20 V am geladenen Speicher an und lassen die Spannung während eines Schlags versuchsweise bis 18 V absinken. Bei pausierter Nachladung ergibt sich idealisiert
 
@@ -182,6 +183,8 @@ C = 2 × E / (U_start² − U_ende²)
 Der zuvor beispielhaft angesetzte Wert von 0,25 J ist für einen kräftigen Schlag unbestätigt. Eine vollständige Pufferung könnte erheblichen Platz erfordern. Bei 20 V am USB-Eingang liegen nach Kabel und Ladestufe womöglich weniger als 20 V am Speicher an. Im Versuch prüfen wir die tatsächliche Startspannung und wie stark sie für einen brauchbaren Schlag absinken darf. Vor der Bauteilauswahl prüfen wir zudem Innenwiderstand, Toleranz, Pulsstrom, Erwärmung und Montageplatz.
 
 ## 3. Gemeinsamer Schlag über zwei Datenadern
+
+Der [Aktorbus A0](Aktorbus.md) konkretisiert den Gruppenbefehl für eine gemeinsame Impulsdauer. Die Variante mit 16 individuellen Werten ist eine spätere Erweiterung.
 
 Erster Kandidat ist klassisches CAN mit einem verdrillten Aderpaar zusätzlich zu Versorgung und Rückleiter. Wir prüfen 1 Mbit/s mit je 120 Ω an den beiden Busenden. Die erreichbare Teilnehmerzahl hängt unter anderem von Transceivern, Leitungslänge, Stichleitungen und Signalqualität ab. [Texas Instruments zur CAN-Verkabelung](https://www.ti.com/lit/an/slla270/slla270.pdf)
 
